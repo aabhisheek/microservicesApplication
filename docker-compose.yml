@@ -1,0 +1,129 @@
+services:
+  # ─── Auth DB (local — Go auth service) ───────────────────────────────────────
+  postgres-auth:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME:-authdb}
+      POSTGRES_USER: ${AUTH_DB_USER:-authuser}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:-authpass}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_auth_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_DB_USER:-authuser} -d ${AUTH_DB_NAME:-authdb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Auth Service (Go + Gin) ───────────────────────────────────────────────
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      DB_HOST: postgres-auth
+      DB_PORT: 5432
+      DB_USER: ${AUTH_DB_USER:-authuser}
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:-authpass}
+      DB_NAME: ${AUTH_DB_NAME:-authdb}
+      JWT_SECRET: ${JWT_SECRET}
+      PORT: 8081
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ─── Product Service (Spring Boot → Supabase) ────────────────────────────
+  product-service:
+    build:
+      context: ./product-service
+      dockerfile: Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: ${SPRING_JPA_HIBERNATE_DDL_AUTO:-update}
+      JWT_SECRET: ${JWT_SECRET}
+      SERVER_PORT: 8082
+      # AWS (for SES email)
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      # Groq
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_API_URL: ${GROQ_API_URL:-https://api.groq.com/openai/v1}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.1-8b-instant}
+    restart: unless-stopped
+
+  # ─── Realtime Service (Django + LiveKit Cloud) ─────────────────────────────
+  realtime-service:
+    build:
+      context: ./realtime-service
+      dockerfile: Dockerfile
+    ports:
+      - "8083:8083"
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      LIVEKIT_URL: ${LIVEKIT_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-django-secret-key-change-in-production}
+      DEBUG: ${DEBUG:-True}
+      PORT: 8083
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ─── API Gateway (Node.js) ────────────────────────────────────────────────
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:8081
+      PRODUCT_SERVICE_URL: http://product-service:8082
+      REALTIME_SERVICE_URL: http://realtime-service:8083
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      - auth-service
+      - product-service
+      - realtime-service
+    restart: unless-stopped
+
+  # ─── React Frontend ───────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:3000/api
+        VITE_REALTIME_WS_URL: ws://localhost:8083
+        VITE_LIVEKIT_URL: ${LIVEKIT_URL}
+    ports:
+      - "80:80"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+volumes:
+  pg_auth_data:

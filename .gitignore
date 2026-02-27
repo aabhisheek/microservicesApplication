@@ -1,0 +1,19 @@
+# Credentials — never commit
+.env
+*.env.local
+
+# Build artifacts
+**/target/
+**/dist/
+**/__pycache__/
+**/*.pyc
+**/node_modules/
+
+# Go
+**/vendor/
+auth-service/auth-service
+
+# IDE
+.idea/
+.vscode/
+*.iml

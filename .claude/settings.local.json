@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker compose:*)",
+      "Bash(docker info:*)",
+      "Bash(Start-Process:*)",
+      "Bash(curl:*)",
+      "Bash(docker volume:*)"
+    ]
+  }
+}
