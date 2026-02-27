@@ -5,7 +5,8 @@
       "Bash(docker info:*)",
       "Bash(Start-Process:*)",
       "Bash(curl:*)",
-      "Bash(docker volume:*)"
+      "Bash(docker volume:*)",
+      "Bash(mkdir:*)"
     ]
   }
 }

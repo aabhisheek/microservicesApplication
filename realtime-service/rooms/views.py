@@ -19,8 +19,8 @@ def _get_user_from_request(request):
     try:
         payload = pyjwt.decode(
             token,
-            settings.JWT_SECRET,
-            algorithms=["HS256"],
+            settings.JWT_PUBLIC_KEY,
+            algorithms=["RS256"],
         )
         return payload, None
     except pyjwt.ExpiredSignatureError:

@@ -1,7 +1,8 @@
 const jwt = require("jsonwebtoken");
+const fs = require("fs");
 
-const JWT_SECRET =
-  process.env.JWT_SECRET || "super-secret-jwt-key-change-in-production";
+const publicKeyPath = process.env.JWT_PUBLIC_KEY_PATH || "/keys/public.pem";
+const PUBLIC_KEY = fs.readFileSync(publicKeyPath, "utf8");
 
 function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -11,7 +12,7 @@ function requireAuth(req, res, next) {
 
   const token = authHeader.slice(7);
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, PUBLIC_KEY, { algorithms: ["RS256"] });
     req.user = payload;
     next();
   } catch (err) {
@@ -23,7 +24,7 @@ function optionalAuth(req, res, next) {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {
     try {
-      const payload = jwt.verify(authHeader.slice(7), JWT_SECRET);
+      const payload = jwt.verify(authHeader.slice(7), PUBLIC_KEY, { algorithms: ["RS256"] });
       req.user = payload;
     } catch (_) {}
   }

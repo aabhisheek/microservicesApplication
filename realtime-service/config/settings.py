@@ -66,7 +66,13 @@ LIVEKIT_API_KEY = os.environ.get("LIVEKIT_API_KEY", "devkey")
 LIVEKIT_API_SECRET = os.environ.get("LIVEKIT_API_SECRET", "devsecret")
 LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "ws://localhost:7880")
 
-# JWT
-JWT_SECRET = os.environ.get("JWT_SECRET", "super-secret-jwt-key-change-in-production")
+# JWT — RSA public key loaded once at startup
+def _load_public_key():
+    from cryptography.hazmat.primitives.serialization import load_pem_public_key
+    path = os.environ.get("JWT_PUBLIC_KEY_PATH", "/keys/public.pem")
+    with open(path, "rb") as f:
+        return load_pem_public_key(f.read())
+
+JWT_PUBLIC_KEY = _load_public_key()
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

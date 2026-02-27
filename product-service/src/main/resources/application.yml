@@ -18,7 +18,7 @@ spring:
 
 app:
   jwt:
-    secret: ${JWT_SECRET:super-secret-jwt-key-change-in-production}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:/keys/public.pem}
 
 management:
   endpoints:

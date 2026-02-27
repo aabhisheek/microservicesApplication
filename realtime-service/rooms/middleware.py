@@ -1,4 +1,3 @@
-import os
 import jwt
 from channels.middleware import BaseMiddleware
 from channels.db import database_sync_to_async
@@ -18,8 +17,8 @@ class JWTAuthMiddleware(BaseMiddleware):
 
         if token:
             try:
-                secret = os.environ.get("JWT_SECRET", "super-secret-jwt-key-change-in-production")
-                payload = jwt.decode(token, secret, algorithms=["HS256"])
+                from django.conf import settings
+                payload = jwt.decode(token, settings.JWT_PUBLIC_KEY, algorithms=["RS256"])
                 scope["user_id"] = payload.get("user_id")
                 scope["user_email"] = payload.get("email")
                 scope["user_role"] = payload.get("role", "user")

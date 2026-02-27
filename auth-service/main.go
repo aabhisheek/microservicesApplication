@@ -14,6 +14,7 @@ import (
 
 func main() {
 	config.ConnectDB()
+	config.LoadKeys()
 
 	r := gin.Default()
 

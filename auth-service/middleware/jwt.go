@@ -1,8 +1,9 @@
 package middleware
 
 import (
-	"os"
 	"strings"
+
+	"auth-service/config"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -23,16 +24,12 @@ func JWTMiddleware() gin.HandlerFunc {
 		}
 
 		tokenStr := parts[1]
-		secret := os.Getenv("JWT_SECRET")
-		if secret == "" {
-			secret = "super-secret-jwt-key-change-in-production"
-		}
 
 		token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (interface{}, error) {
-			if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			if _, ok := t.Method.(*jwt.SigningMethodRSA); !ok {
 				return nil, jwt.ErrSignatureInvalid
 			}
-			return []byte(secret), nil
+			return config.PublicKey, nil
 		})
 
 		if err != nil || !token.Valid {
